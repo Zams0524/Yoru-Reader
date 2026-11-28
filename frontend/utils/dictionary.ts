@@ -1,6 +1,7 @@
 import { searchYomitanDB } from './yomitanDB';
 import { modoAnalizador } from './parserSettingsStore';
 import { idiomaDeDiccionario, idiomaDeLaApp, type IdiomaDefiniciones } from './ordenDiccionarios';
+import { formasBase } from './desconjugar';
 
 // Japanese-English Dictionary Utility
 
@@ -23,6 +24,11 @@ export interface DictionaryEntry {
    * diccionario en el idioma de la app tiene la palabra: es el respaldo, y la tarjeta lo dice.
    */
   otroIdioma?: IdiomaDefiniciones;
+  /**
+   * La palabra pedida no estaba tal cual y esta es su forma de diccionario: `forma` es lo que
+   * se pidió (上がって) y `cambios` lo que se le quitó, de fuera a dentro (['forma -te']).
+   */
+  desdeConjugada?: { forma: string; cambios: string[] };
 }
 
 export interface DictionaryDefinition {
@@ -75,6 +81,8 @@ export function mensajeSinDefinicion(fuente: FuenteDefiniciones, noSePudoPregunt
 }
 
 const JITEN_CACHE = new Map<string, DictionaryEntry>();
+/** Palabras por las que Jiten ya contestó «no la tengo» en esta sesión. */
+const JITEN_NO_LA_TIENE = new Set<string>();
 
 /*
   Qué no tiene sentido ir a buscar a internet.
@@ -135,8 +143,40 @@ function glosasEnEspanol(definitions: any[]): any[] {
   });
 }
 
-// Look up a word (first in local database, then on Jiten.moe API via CORS proxy)
+/**
+ * Busca una palabra y, si no está, su forma de diccionario.
+ *
+ * zams (28 nov 2026): al juntar a mano 上が + って la tarjeta decía «Jiten no tiene esta
+ * palabra». Ningún diccionario guarda 上がって: guardan 上がる. Así que, cuando la palabra
+ * tal cual no sale en ningún sitio, se le quita la conjugación (`formasBase`) y se buscan las
+ * candidatas, todas a la vez para que no tarde más que una búsqueda. Gana la primera que algún
+ * diccionario tenga, en el orden de `formasBase`, y la tarjeta dice de qué forma viene.
+ *
+ * Solo se intenta cuando no se encontró nada: una palabra que ya está en el diccionario
+ * (見られる, 食べ物) se enseña tal cual, sin adivinar nada.
+ */
 export async function lookupWord(word: string, reading: string = '', pos: string = ''): Promise<DictionaryEntry | null> {
+  const entry = await buscarTalCual(word, reading, pos);
+  if (!entry || !entry.isFallback) return entry;
+  // Jiten no contestó y solo se pregunta a Jiten: las candidatas tampoco van a contestar.
+  if (entry.sinConexion && entry.fuente === 'jiten') return entry;
+  // Partículas y auxiliares no se conjugan; buscarles base sería sacar palabras que no son.
+  if (pos && !mereceBuscarseFuera(pos)) return entry;
+
+  const conjugada = (word.includes(':') ? word.split(':')[0] : word).trim();
+  const candidatas = formasBase(conjugada, 10);
+  if (candidatas.length === 0) return entry;
+
+  const encontradas = await Promise.all(
+    candidatas.map(c => buscarTalCual(c.palabra).catch(() => null))
+  );
+  const i = encontradas.findIndex(e => e && !e.isFallback);
+  if (i < 0) return entry;
+  return { ...encontradas[i]!, desdeConjugada: { forma: conjugada, cambios: candidatas[i].cambios } };
+}
+
+/** Busca la palabra exactamente como viene (first in local database, then on Jiten.moe). */
+async function buscarTalCual(word: string, reading: string = '', pos: string = ''): Promise<DictionaryEntry | null> {
   // 1. Clean the word: remove trailing particles or spaces
   const cleanWord = word.trim();
   if (!cleanWord) return null;
@@ -224,6 +264,8 @@ export async function lookupWord(word: string, reading: string = '', pos: string
     let jitenEntry: DictionaryEntry | null = null;
     if (JITEN_CACHE.has(cacheKey)) {
       jitenEntry = { ...JITEN_CACHE.get(cacheKey)! };
+    } else if (JITEN_NO_LA_TIENE.has(searchWord)) {
+      // Ya contestó que no. Sin esto, cada palabra conjugada repetía sus candidatas falsas.
     } else {
       try {
         const jitenUrl = `https://api.jiten.moe/api/vocabulary/search?query=${encodeURIComponent(searchWord)}`;
@@ -253,6 +295,10 @@ export async function lookupWord(word: string, reading: string = '', pos: string
           clearTimeout(plazo);
         }
 
+        if (fetchedJson && Array.isArray(fetchedJson.results) && fetchedJson.results.length === 0) {
+          if (JITEN_NO_LA_TIENE.size > 5000) JITEN_NO_LA_TIENE.clear();
+          JITEN_NO_LA_TIENE.add(searchWord);
+        }
         if (fetchedJson && Array.isArray(fetchedJson.results) && fetchedJson.results.length > 0) {
           const definitions: any[] = [];
           const results = [...fetchedJson.results];

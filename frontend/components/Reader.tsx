@@ -3,6 +3,7 @@ import { Volume2, X } from 'lucide-react';
 import { frequencyBadges, frequencyListName } from '../utils/frequencyBadge';
 import { tokenizeText } from '../utils/japanese';
 import { lookupWord, mensajeSinDefinicion } from '../utils/dictionary';
+import { nombreCambioEn } from '../utils/desconjugar';
 import { sitioEnVertical } from '../utils/posicionPopupVertical';
 import { sitioEnHorizontal } from '../utils/posicionPopupHorizontal';
 
@@ -3817,6 +3818,18 @@ export default function Reader({
                   </div>
                 )}
 
+                {/*
+                  La palabra estaba conjugada (上がって) y lo que se enseña es su forma de
+                  diccionario (上がる). Se dice, para que no parezca que se buscó otra cosa.
+                */}
+                {!dictLoading && dictEntry?.desdeConjugada && !dictEntry?.isFallback && (
+                  <p style={{ margin: 0, fontSize: '0.74rem', color: colors.textMuted }}>
+                    {dictEntry.desdeConjugada.forma} → <span style={{ color: colors.textMain, fontWeight: 600 }}>{dictEntry.word}</span>
+                    {dictEntry.desdeConjugada.cambios.length > 0 && (
+                      <span style={{ opacity: 0.8 }}> · {(es ? dictEntry.desdeConjugada.cambios : dictEntry.desdeConjugada.cambios.map(nombreCambioEn)).join(' + ')}</span>
+                    )}
+                  </p>
+                )}
                 {/*
                   Aviso cuando las definiciones no están en el idioma de la app: ningún
                   diccionario en ese idioma tenía la palabra y ha contestado el de respaldo.
