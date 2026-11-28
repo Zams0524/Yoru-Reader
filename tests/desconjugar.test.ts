@@ -39,6 +39,17 @@ sale('書かれた', '書く');
 sale('読めば', '読む', 1);
 sale('しまった', 'しまう');
 sale('見ちゃった', '見る');
+// Habla coloquial de los diálogos.
+sale('わかんねぇな', 'わかる'); // el caso de zams
+sale('分かんねぇな', '分かる');
+sale('わかんねぇ', 'わかる');
+sale('わかんない', 'わかる');
+sale('わからん', 'わかる');
+sale('知らねぇよ', '知る');
+sale('行くな', '行く');
+sale('食べるよ', '食べる', 3);
+sale('すげぇ', 'すごい');
+sale('やっちまった', 'やる');
 
 const cambios = formasBase('食べなかった').find(f => f.palabra === '食べる')?.cambios;
 check(JSON.stringify(cambios) === JSON.stringify(['pasado', 'negativo']), `cambios de 食べなかった: ${JSON.stringify(cambios)}`);
