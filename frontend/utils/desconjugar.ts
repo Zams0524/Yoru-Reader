@@ -32,14 +32,14 @@ interface Regla {
   a: string;
   /** Lo que tiene que ser la forma conjugada (si la palabra es la de partida, vale cualquiera). */
   entra: Tipo[];
-  /** Lo que es lo que sale. */
-  sale: Tipo[];
+  /** Lo que es lo que sale. `null`: no se sabe, puede ser cualquier cosa (como la palabra de partida). */
+  sale: Tipo[] | null;
   /** Nombre del cambio, para la tarjeta. */
   nombre: string;
 }
 
 const REGLAS: Regla[] = [];
-function r(nombre: string, entra: Tipo[], sale: Tipo[], pares: [string, string][]) {
+function r(nombre: string, entra: Tipo[], sale: Tipo[] | null, pares: [string, string][]) {
   for (const [de, a] of pares) REGLAS.push({ de, a, entra, sale, nombre });
 }
 
@@ -129,6 +129,27 @@ r('sustantivo', [], ['adj-i'], [['さ', 'い']]);
 r('apariencia', [], ['adj-i'], [['そう', 'い']]);
 
 /*
+  Habla de la calle (zams, 28 nov 2026: わかんねぇな seguía sin definición).
+
+  En los diálogos de las novelas la conjugación viene contraída y con partícula al final:
+  わかんねぇな = わからない + な. Se deshace en tres pasos que se encadenan solos:
+  わかんねぇな → わかんねぇ (partícula) → わかんない (ねぇ = ない) → わかる (ん = ら).
+
+  La partícula final solo se quita de la palabra tal como llegó, y lo que queda puede ser
+  cualquier cosa: por eso `sale` es `null` y siguen valiendo todas las reglas.
+*/
+r('partícula final', [], null, [['かな', ''], ['よね', ''], ['なあ', ''], ['なぁ', ''], ['なー', ''], ['っす', ''],
+  ['な', ''], ['よ', ''], ['ね', ''], ['ぞ', ''], ['ぜ', ''], ['さ', ''], ['わ', ''], ['か', '']]);
+r('negativo coloquial', [], ['adj-i'], [['ねぇ', 'ない'], ['ねえ', 'ない'], ['ねー', 'ない'], ['ねェ', 'ない'], ['ねエ', 'ない'],
+  ['ないっ', 'ない'], ['ん', 'ない']]);
+// ら → ん delante de な: わからない → わかんない, 知らない → 知んない.
+r('negativo', ['adj-i'], ['v5'], [['んない', 'る']]);
+r('negativo', ['adj-i'], ['v1'], [['んない', 'る']]);
+r('completivo', ['v5'], ['te'], [['ちまう', 'て'], ['じまう', 'で']]);
+// Adjetivos -i dichos a lo bruto: すげぇ = すごい, うめぇ = うまい, ねぇ ya está arriba.
+r('coloquial', [], ['adj-i'], [['げぇ', 'ごい'], ['めぇ', 'まい'], ['てぇ', 'たい'], ['せぇ', 'さい'], ['けぇ', 'かい'], ['れぇ', 'らい'], ['ぇ', 'い']]);
+
+/*
   El final más largo que casa es el más fiable: en 買わない, わない (godan) dice más que ない
   (ichidan), y en 高かった, かった (adjetivo) más que った. Se ordena una vez; a igual largo
   se queda el orden de arriba.
@@ -169,12 +190,13 @@ export function formasBase(palabra: string, max = 8): FormaBase[] {
         // Una sola letra no es una forma de diccionario que valga la pena buscar (る, う…).
         // Sí vale sin raíz cuando la regla trae la palabra entera: 行って → 行く, 来て → 来る.
         if (nueva.length < 2) continue;
-        const clave = `${nueva}\u0000${regla.sale.join(',')}`;
+        const clave = `${nueva}\u0000${regla.sale ? regla.sale.join(',') : '*'}`;
         if (yaPasadas.has(clave)) continue;
         yaPasadas.add(clave);
         const cambios = [...actual.cambios, regla.nombre];
         siguiente.push({ palabra: nueva, tipos: regla.sale, cambios });
-        if (regla.sale.some(tipo => DE_DICCIONARIO.includes(tipo)) && !vistas.has(nueva)) {
+        const puedeSerDeDiccionario = !regla.sale || regla.sale.some(tipo => DE_DICCIONARIO.includes(tipo));
+        if (puedeSerDeDiccionario && !vistas.has(nueva)) {
           vistas.add(nueva);
           salida.push({ palabra: nueva, cambios });
         }
@@ -189,7 +211,7 @@ const CAMBIOS_EN: Record<string, string> = {
   'forma -te': 'te-form', pasado: 'past', negativo: 'negative', cortés: 'polite', volitivo: 'volitional',
   progresivo: 'progressive', completivo: 'completive', preparativo: 'preparatory', 'pasiva/potencial': 'passive/potential',
   pasiva: 'passive', causativa: 'causative', potencial: 'potential', deseo: 'desire', condicional: 'conditional',
-  alternativo: '-tari', imperativo: 'imperative', adverbio: 'adverb', sustantivo: 'noun', apariencia: 'appearance',
+  alternativo: '-tari', 'partícula final': 'sentence-final particle', 'negativo coloquial': 'colloquial negative', coloquial: 'colloquial', imperativo: 'imperative', adverbio: 'adverb', sustantivo: 'noun', apariencia: 'appearance',
 };
 
 /** El nombre de un cambio, para la app en inglés. */
