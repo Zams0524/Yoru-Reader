@@ -1,8 +1,8 @@
 {
-  "webVersion": "1.2.8.149",
+  "webVersion": "1.2.8.150",
   "nativeVersionCode": 182,
   "url": "https://github.com/Zams0524/Yoru-Reader/releases/download/latest/dist.zip",
-  "sha256": "080556359b4ed1d14bc6fb0b774f7784dafce2c78d676bd23664beef8836d30f",
-  "size": 44716620,
-  "description": "Yoru Reader interface v1.2.8.149"
+  "sha256": "fd7289fbee092afc76caf6738c8a9d1e7dfb1aaa57325370aa7a847604da8572",
+  "size": 44716778,
+  "description": "Yoru Reader interface v1.2.8.150"
 }

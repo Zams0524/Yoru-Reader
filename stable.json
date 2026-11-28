@@ -1,7 +1,7 @@
 {
   "appVersion": "1.2.8.142",
   "backendVersion": "1.2.8.142",
-  "hotUpdateVersion": "1.2.8.149",
+  "hotUpdateVersion": "1.2.8.150",
   "hotUpdateUrl": "https://github.com/Zams0524/Yoru-Reader/releases/download/latest/dist.zip",
   "url": "https://github.com/Zams0524/Yoru-Reader/releases/download/latest/Yoru-Reader.Setup.exe",
   "windowsUrl": "https://github.com/Zams0524/Yoru-Reader/releases/download/latest/Yoru-Reader.Setup.exe",
@@ -12,8 +12,8 @@
   "nativeCommit": "217bf23768c7f044d759d7da0e9e7a0225089c13",
   "assetHashes": {
     "dist.zip": {
-      "sha256": "080556359b4ed1d14bc6fb0b774f7784dafce2c78d676bd23664beef8836d30f",
-      "size": 44716620
+      "sha256": "fd7289fbee092afc76caf6738c8a9d1e7dfb1aaa57325370aa7a847604da8572",
+      "size": 44716778
     },
     "Yoru-Reader.Setup.exe": {
       "sha256": "ea9c13513c0b7b8a1a8653e01b3023b6889c6dee1ce1d830e1dd253c7f144890",
